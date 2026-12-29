@@ -35,7 +35,7 @@ function initializeComponents() {
     
     // Initialize contact form if exists
     const contactForm = document.getElementById('contactForm');
-    if (contactForm) {
+    if (contactForm && contactForm.dataset.managed !== 'true') {
         initContactForm(contactForm);
     }
     
@@ -91,7 +91,7 @@ function initNavigation() {
     if (mobileMenuToggle && mobileMenu) {
         mobileMenuToggle.addEventListener('click', function() {
             mobileMenu.classList.toggle('active');
-            document.querySelector('.mobile-menu-overlay').classList.toggle('active');
+            document.querySelector('.mobile-menu-overlay')?.classList.toggle('active');
             document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
         });
     }
@@ -101,7 +101,7 @@ function initNavigation() {
         if (mobileMenu && mobileMenu.classList.contains('active')) {
             if (!mobileMenu.contains(e.target) && !mobileMenuToggle.contains(e.target)) {
                 mobileMenu.classList.remove('active');
-                document.querySelector('.mobile-menu-overlay').classList.remove('active');
+                document.querySelector('.mobile-menu-overlay')?.classList.remove('active');
                 document.body.style.overflow = '';
             }
         }
@@ -586,7 +586,7 @@ function showToast(message, type = 'info') {
             <i class="fas ${type === 'success' ? 'fa-check-circle' : 
                           type === 'error' ? 'fa-exclamation-circle' : 
                           type === 'warning' ? 'fa-exclamation-triangle' : 'fa-info-circle'}"></i>
-            <span>${message}</span>
+            <span>${typeof escapeHtml === "function" ? escapeHtml(message) : String(message).replace(/</g, "&lt;")}</span>
         </div>
     `;
     
@@ -656,9 +656,9 @@ function handleScroll() {
     // Sticky navigation
     const navbar = document.querySelector('.navbar');
     if (window.scrollY > 100) {
-        navbar.classList.add('scrolled');
+        navbar?.classList.add('scrolled');
     } else {
-        navbar.classList.remove('scrolled');
+        navbar?.classList.remove('scrolled');
     }
     
     // Back to top button
@@ -683,7 +683,7 @@ function saveUserPreferences() {
 }
 
 function checkAuthStatus() {
-    if (authService.isAuthenticated()) {
+    if (typeof authService !== 'undefined' && authService.isAuthenticated()) {
         document.body.classList.add('logged-in');
         
         // Load user data
@@ -696,7 +696,7 @@ function checkAuthStatus() {
 async function loadUserData() {
     try {
         const userData = await apiService.getUserProfile();
-        if (userData.success) {
+        if (userData?.success) {
             // Update UI with user data
             updateUserUI(userData.user);
         }
@@ -723,6 +723,7 @@ function updateUserUI(user) {
 
 // Initialize Bootstrap components
 function initializeBootstrapComponents() {
+    if (typeof bootstrap === 'undefined') return;
     // Initialize all tooltips
     const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
     tooltipTriggerList.map(function (tooltipTriggerEl) {

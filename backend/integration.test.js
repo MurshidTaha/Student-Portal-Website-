@@ -4,8 +4,10 @@ const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const { createApp } = require('./server');
 const User = require('./models/User');
+const Contact = require('./models/Contact');
 test('registration, profile protection, course authorization and enrollment', async () => {
   process.env.JWT_SECRET = 'synthetic-test-secret-at-least-32-characters';
+  delete process.env.EMAIL_USER; delete process.env.EMAIL_PASS; delete process.env.ADMIN_EMAIL;
   const db = await MongoMemoryServer.create();
   let server;
   try {
@@ -17,6 +19,9 @@ test('registration, profile protection, course authorization and enrollment', as
       const response = await fetch(base + path, {method, headers: {'Content-Type':'application/json', ...(token ? {Authorization:'Bearer '+token} : {})}, ...(body ? {body:JSON.stringify(body)} : {})});
       return {status: response.status, data: await response.json()};
     };
+    const contact = await call('/contact/submit','POST',{name:'Test Student',email:'contact@example.invalid',message:'Synthetic database contact message'});
+    assert.equal(contact.status,201);
+    assert.equal(await Contact.countDocuments({email:'contact@example.invalid'}),1);
     const student = await call('/auth/register','POST',{username:'studenttest',email:'student@example.invalid',password:'TestPassword123',role:'admin'});
     assert.equal(student.status,201);
     assert.equal(student.data.user.role,'student');

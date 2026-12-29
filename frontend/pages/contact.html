@@ -32,7 +32,7 @@
         <div class="contact-container">
             <div class="contact-form">
                 <h3>Send us a Message</h3>
-                <form id="contactForm">
+                <form id="contactForm" data-managed="true">
                     <div class="form-group">
                         <label for="name">Full Name</label>
                         <input type="text" id="name" name="name" required>
@@ -101,41 +101,9 @@
         </div>
     </div>
 
+    <script src="../js/auth.js"></script>
+    <script src="../js/api.js"></script>
     <script src="../js/main.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const contactForm = document.getElementById('contactForm');
-            
-            contactForm.addEventListener('submit', function(e) {
-                e.preventDefault();
-                
-                const formData = {
-                    name: document.getElementById('name').value,
-                    email: document.getElementById('email').value,
-                    subject: document.getElementById('subject').value,
-                    message: document.getElementById('message').value
-                };
-                
-                // Basic validation
-                if (!formData.name || !formData.email || !formData.message) {
-                    studentPortal.showToast('Please fill in all required fields', 'error');
-                    return;
-                }
-                
-                if (!studentPortal.validateEmail(formData.email)) {
-                    studentPortal.showToast('Please enter a valid email address', 'error');
-                    return;
-                }
-                
-                // Simulate form submission
-                studentPortal.showToast('Sending your message...', 'info');
-                
-                setTimeout(() => {
-                    studentPortal.showToast('Message sent successfully! We\'ll get back to you soon.', 'success');
-                    contactForm.reset();
-                }, 1500);
-            });
-        });
-    </script>
+    <script src="../js/contact-live.js"></script>
 </body>
 </html>

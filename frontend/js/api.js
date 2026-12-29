@@ -29,7 +29,7 @@ class ApiService {
                 // Handle 401 Unauthorized
                 if (response.status === 401) {
                     this.authService.logout();
-                    window.location.href = '/login.html';
+                    window.location.href = '/pages/login.html';
                     return null;
                 }
                 
@@ -69,7 +69,7 @@ class ApiService {
 
     // User endpoints
     async getUserProfile() {
-        return this.request('/auth/profile');
+        return this.request('/users/profile');
     }
 
     async updateUserProfile(profileData) {

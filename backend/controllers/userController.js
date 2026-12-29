@@ -25,7 +25,8 @@ exports.getProfile = async (req, res) => {
 
         // Get upcoming assignments
         const assignments = await Assignment.find({
-            'submissions.student': user._id,
+            course: { $in: courses.map(course => course._id) },
+            'submissions.student': { $ne: user._id },
             dueDate: { $gte: new Date() },
             isActive: true
         }).select('title dueDate course').limit(5);

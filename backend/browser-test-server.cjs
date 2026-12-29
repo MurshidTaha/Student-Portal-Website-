@@ -1,0 +1,22 @@
+const path = require('path');
+const root = path.resolve(__dirname, '..');
+const backend = path.join(root, 'backend');
+const { MongoMemoryServer } = require(path.join(backend, 'node_modules/mongodb-memory-server'));
+const mongoose = require(path.join(backend, 'node_modules/mongoose'));
+const express = require(path.join(backend, 'node_modules/express'));
+const { createApp } = require(path.join(backend, 'server.js'));
+const User = require(path.join(backend, 'models/User'));
+const Course = require(path.join(backend, 'models/Course'));
+(async () => {
+    process.env.JWT_SECRET = 'synthetic-browser-test-secret-32-characters';
+    process.env.FRONTEND_URL = 'http://localhost:3000';
+    delete process.env.EMAIL_USER; delete process.env.EMAIL_PASS; delete process.env.ADMIN_EMAIL;
+    const db = await MongoMemoryServer.create();
+    await mongoose.connect(db.getUri());
+    const teacher = await User.create({ username: 'fixtureteacher', email: 'teacher@example.invalid', password: 'TestPassword123', role: 'teacher' });
+    await Course.create({ code: 'CS101', title: 'Synthetic Database Course', description: 'Browser test fixture', department: 'CS', semester: 1, credits: 3, instructor: teacher._id });
+    const api = createApp().listen(5000);
+    const front = express().use(express.static(path.join(root, 'frontend'))).listen(3000);
+    console.log('Browser test ready');
+    process.on('SIGINT', async () => { api.close(); front.close(); await mongoose.disconnect(); await db.stop(); process.exit(0); });
+})().catch(error => { console.error(error); process.exit(1); });
