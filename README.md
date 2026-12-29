@@ -347,7 +347,7 @@ For support, email mtaha.student@example.com or create an issue in the GitHub re
 
 The Express backend runs with MongoDB and a JWT secret of at least 32 characters. Install dependencies in backend and run npm start. Configure MONGODB_URI, JWT_SECRET and FRONTEND_URL in your local environment.
 
-npm test runs an HTTP smoke test with isolated mocked persistence. Registration role enforcement, profile protection and unauthorized course/admin access passed. npm run test:integration uses a temporary MongoDB instance to exercise real persisted enrollment and access control. The database binary download was interrupted due to extremely slow transfer, so the full integration test remains unverified. SMTP delivery requires your own configured provider.
+npm test runs an HTTP smoke test with isolated mocked persistence. Registration role enforcement, profile protection and unauthorized course/admin access passed. npm run test:integration uses a temporary MongoDB instance to exercise real persisted enrollment and access control. The integration test passed against MongoDB 7.0.14. SMTP delivery requires your own configured provider.
 
 ## Verified local database and browser workflows
 
@@ -355,4 +355,6 @@ The real MongoDB 7.0.14 integration test passed with synthetic accounts and reco
 
 The Chrome browser test passed registration, enrollment, dashboard persistence, contact submission and login with no JavaScript page errors. Start the isolated test service with node backend/browser-test-server.cjs and run python backend/browser-test.py in another terminal (requires Playwright and Chrome). Stop the test service after completion; it uses a temporary database. Set MONGOMS_SYSTEM_BINARY to a locally available compatible mongod.exe to avoid downloading the full archive.
 
-The application frontend uses the existing local HTTP setup (frontend on port 3000, API on 5000). External SMTP and remaining auxiliary academic pages require further verification.
+The application frontend uses the existing local HTTP setup (frontend on port 3000, API on 5000). External SMTP and production hosting require further verification.
+
+Assignments, grading (including zero marks and regrading), course resources, calendar, profile editing and course-linked messages now use persisted records. Integration tests verify authorized teacher grading, duplicate submission prevention, student isolation and messaging authorization. Chrome verifies student submission, messaging, profile editing, calendar and empty grades/resources pages.

@@ -45,7 +45,7 @@ const courseSchema = new mongoose.Schema({
   },
   materials: [{
     title: String,
-    type: String,
+    type: { type: String },
     url: String,
     uploadDate: Date
   }],

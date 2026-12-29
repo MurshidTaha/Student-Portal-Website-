@@ -22,6 +22,8 @@ function createApp() {
   app.use('/api/contact', contactRoutes);
   app.use('/api/courses', courseRoutes);
   app.use('/api/users', userRoutes);
+  app.use('/api/academic', require('./routes/academics'));
+  app.use('/api/messages', require('./routes/messages'));
   app.use('/uploads/avatars', express.static(path.join(__dirname, 'uploads/avatars'), { dotfiles: 'deny' }));
   app.use((err, req, res, next) => {
     const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : err.status || 500;

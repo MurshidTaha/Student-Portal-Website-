@@ -39,6 +39,7 @@ const assignmentSchema = new mongoose.Schema({
             ref: 'User'
         },
         fileUrl: String,
+        answer: { type: String, maxlength: 20000 },
         submittedAt: {
             type: Date,
             default: Date.now

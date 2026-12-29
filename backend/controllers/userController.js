@@ -19,7 +19,7 @@ exports.getProfile = async (req, res) => {
 
         // Get user's courses
         const courses = await Course.find({ 
-            enrolledStudents: user._id,
+            ...(user.role === 'teacher' ? { instructor: user._id } : user.role === 'admin' ? {} : { enrolledStudents: user._id }),
             isActive: true 
         }).select('title code instructor');
 

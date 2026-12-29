@@ -52,23 +52,24 @@ const gradeSchema = new mongoose.Schema({
     timestamps: true
 });
 
-// Calculate percentage before saving
-gradeSchema.pre('save', function(next) {
-    if (this.marks && this.totalMarks) {
-        this.percentage = (this.marks / this.totalMarks) * 100;
-        
-        // Calculate grade based on percentage
-        if (this.percentage >= 97) this.grade = 'A+';
-        else if (this.percentage >= 93) this.grade = 'A';
-        else if (this.percentage >= 90) this.grade = 'A-';
-        else if (this.percentage >= 87) this.grade = 'B+';
-        else if (this.percentage >= 83) this.grade = 'B';
-        else if (this.percentage >= 80) this.grade = 'B-';
-        else if (this.percentage >= 77) this.grade = 'C+';
-        else if (this.percentage >= 73) this.grade = 'C';
-        else if (this.percentage >= 70) this.grade = 'C-';
-        else if (this.percentage >= 60) this.grade = 'D';
-        else this.grade = 'F';
+gradeSchema.statics.letterForPercentage = function(percentage) {
+    if (percentage >= 97) return 'A+';
+    if (percentage >= 93) return 'A';
+    if (percentage >= 90) return 'A-';
+    if (percentage >= 87) return 'B+';
+    if (percentage >= 83) return 'B';
+    if (percentage >= 80) return 'B-';
+    if (percentage >= 77) return 'C+';
+    if (percentage >= 73) return 'C';
+    if (percentage >= 70) return 'C-';
+    if (percentage >= 60) return 'D';
+    return 'F';
+};
+
+gradeSchema.pre('validate', function(next) {
+    if (this.totalMarks > 0 && this.marks != null) {
+        this.percentage = this.marks / this.totalMarks * 100;
+        this.grade = this.constructor.letterForPercentage(this.percentage);
     }
     next();
 });
