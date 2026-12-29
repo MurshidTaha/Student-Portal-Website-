@@ -3,134 +3,84 @@ const router = express.Router();
 const Course = require('../models/Course');
 const { auth, authorize } = require('../middleware/auth');
 
-// Get all courses
+function courseFields(body) {
+  const fields = ['code', 'title', 'description', 'department', 'semester', 'credits', 'schedule', 'materials', 'isActive'];
+  return Object.fromEntries(fields.filter(key => Object.hasOwn(body, key)).map(key => [key, body[key]]));
+}
+
 router.get('/', async (req, res) => {
-    try {
-        const { department, semester, search } = req.query;
-        let query = { isActive: true };
-
-        if (department) query.department = department;
-        if (semester) query.semester = semester;
-        if (search) {
-            query.$or = [
-                { title: { $regex: search, $options: 'i' } },
-                { code: { $regex: search, $options: 'i' } },
-                { description: { $regex: search, $options: 'i' } }
-            ];
-        }
-
-        const courses = await Course.find(query)
-            .populate('instructor', 'username profile.fullName')
-            .select('-materials -assignments');
-
-        res.json({ success: true, courses });
-    } catch (error) {
-        res.status(500).json({ success: false, message: 'Server error' });
+  try {
+    const { department, semester, search } = req.query;
+    const query = { isActive: true };
+    if (typeof department === 'string') query.department = department;
+    if (typeof semester === 'string') query.semester = Number(semester);
+    if (typeof search === 'string' && search.trim()) {
+      const literal = search.slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query.$or = ['title', 'code', 'description'].map(key => ({ [key]: { $regex: literal, $options: 'i' } }));
     }
+    const courses = await Course.find(query).populate('instructor', 'username profile.fullName').select('-materials -assignments -enrolledStudents');
+    res.json({ success: true, courses });
+  } catch (error) {
+    res.status(400).json({ success: false, message: 'Invalid course search' });
+  }
 });
 
-// Get single course
 router.get('/:id', async (req, res) => {
-    try {
-        const course = await Course.findById(req.params.id)
-            .populate('instructor', 'username profile.fullName email')
-            .populate('enrolledStudents', 'username profile.fullName');
-
-        if (!course) {
-            return res.status(404).json({ success: false, message: 'Course not found' });
-        }
-
-        res.json({ success: true, course });
-    } catch (error) {
-        res.status(500).json({ success: false, message: 'Server error' });
-    }
+  try {
+    const course = await Course.findOne({ _id: req.params.id, isActive: true }).populate('instructor', 'username profile.fullName').select('-materials -assignments -enrolledStudents');
+    if (!course) return res.status(404).json({ success: false, message: 'Course not found' });
+    res.json({ success: true, course });
+  } catch (error) {
+    res.status(400).json({ success: false, message: 'Invalid course ID' });
+  }
 });
 
-// Enroll in course
-router.post('/:id/enroll', auth, async (req, res) => {
-    try {
-        const course = await Course.findById(req.params.id);
-
-        if (!course) {
-            return res.status(404).json({ success: false, message: 'Course not found' });
-        }
-
-        // Check if already enrolled
-        if (course.enrolledStudents.includes(req.user._id)) {
-            return res.status(400).json({ 
-                success: false, 
-                message: 'Already enrolled in this course' 
-            });
-        }
-
-        course.enrolledStudents.push(req.user._id);
-        await course.save();
-
-        res.json({ 
-            success: true, 
-            message: 'Successfully enrolled in course' 
-        });
-    } catch (error) {
-        res.status(500).json({ success: false, message: 'Server error' });
+router.post('/:id/enroll', auth, authorize('student'), async (req, res) => {
+  try {
+    const course = await Course.findOneAndUpdate({ _id: req.params.id, isActive: true, enrolledStudents: { $ne: req.user._id } }, { $addToSet: { enrolledStudents: req.user._id } }, { new: true });
+    if (!course) {
+      const exists = await Course.exists({ _id: req.params.id, isActive: true });
+      return res.status(exists ? 400 : 404).json({ success: false, message: exists ? 'Already enrolled in this course' : 'Course not found' });
     }
+    res.json({ success: true, message: 'Successfully enrolled in course' });
+  } catch (error) {
+    res.status(400).json({ success: false, message: 'Invalid enrollment request' });
+  }
 });
 
-// Get course materials
 router.get('/:id/materials', auth, async (req, res) => {
-    try {
-        const course = await Course.findById(req.params.id).select('materials');
-
-        if (!course) {
-            return res.status(404).json({ success: false, message: 'Course not found' });
-        }
-
-        // Check if user is enrolled or is instructor
-        if (!course.enrolledStudents.includes(req.user._id) && 
-            course.instructor.toString() !== req.user._id.toString()) {
-            return res.status(403).json({ 
-                success: false, 
-                message: 'Not authorized to access course materials' 
-            });
-        }
-
-        res.json({ success: true, materials: course.materials });
-    } catch (error) {
-        res.status(500).json({ success: false, message: 'Server error' });
+  try {
+    const course = await Course.findById(req.params.id).select('materials enrolledStudents instructor isActive');
+    if (!course || !course.isActive) return res.status(404).json({ success: false, message: 'Course not found' });
+    const userId = String(req.user._id);
+    if (req.user.role !== 'admin' && String(course.instructor) !== userId && !course.enrolledStudents.some(id => String(id) === userId)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to access course materials' });
     }
+    res.json({ success: true, materials: course.materials });
+  } catch (error) {
+    res.status(400).json({ success: false, message: 'Invalid course ID' });
+  }
 });
 
-// Admin: Create course
 router.post('/', auth, authorize('admin', 'teacher'), async (req, res) => {
-    try {
-        const courseData = req.body;
-        courseData.instructor = req.user._id;
-
-        const course = new Course(courseData);
-        await course.save();
-
-        res.status(201).json({ success: true, course });
-    } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
-    }
+  try {
+    const course = await Course.create({ ...courseFields(req.body), instructor: req.user._id });
+    res.status(201).json({ success: true, course });
+  } catch (error) {
+    res.status(400).json({ success: false, message: 'Invalid course data' });
+  }
 });
 
-// Admin: Update course
 router.put('/:id', auth, authorize('admin', 'teacher'), async (req, res) => {
-    try {
-        const course = await Course.findByIdAndUpdate(
-            req.params.id,
-            req.body,
-            { new: true, runValidators: true }
-        );
-
-        if (!course) {
-            return res.status(404).json({ success: false, message: 'Course not found' });
-        }
-
-        res.json({ success: true, course });
-    } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
-    }
+  try {
+    const filter = { _id: req.params.id };
+    if (req.user.role !== 'admin') filter.instructor = req.user._id;
+    const course = await Course.findOneAndUpdate(filter, { $set: courseFields(req.body) }, { new: true, runValidators: true });
+    if (!course) return res.status(404).json({ success: false, message: 'Course not found or not owned by you' });
+    res.json({ success: true, course });
+  } catch (error) {
+    res.status(400).json({ success: false, message: 'Invalid course data' });
+  }
 });
 
 module.exports = router;

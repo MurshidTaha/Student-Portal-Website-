@@ -20,7 +20,7 @@ exports.register = async (req, res) => {
       });
     }
 
-    const { username, email, password, role, studentId } = req.body;
+    const { username, email, password, studentId } = req.body;
 
     // Check if user exists
     let user = await User.findOne({ 
@@ -39,7 +39,7 @@ exports.register = async (req, res) => {
       username,
       email,
       password,
-      role: role || 'student',
+      role: 'student',
       profile: {
         studentId,
         fullName: req.body.fullName
@@ -66,8 +66,7 @@ exports.register = async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: 'Server error',
-      error: error.message
+      message: 'Server error'
     });
   }
 };
@@ -85,7 +84,7 @@ exports.login = async (req, res) => {
     const { email, password } = req.body;
 
     // Find user
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email, isActive: true });
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -145,27 +144,16 @@ exports.getProfile = async (req, res) => {
 
 exports.updateProfile = async (req, res) => {
   try {
-    const updates = req.body;
-    
-    // Remove sensitive fields
-    delete updates.password;
-    delete updates.email;
-    delete updates.role;
-
-    const user = await User.findByIdAndUpdate(
-      req.user._id,
-      { $set: updates },
-      { new: true, runValidators: true }
-    ).select('-password');
-
-    res.json({
-      success: true,
-      user
-    });
+    const profile = req.body.profile || req.body;
+    for (const field of ['fullName', 'department', 'semester', 'phone']) {
+      if (Object.hasOwn(profile, field)) req.user.profile[field] = profile[field];
+    }
+    if (typeof req.body.username === 'string' && req.body.username.trim().length >= 3) {
+      req.user.username = req.body.username.trim();
+    }
+    await req.user.save();
+    res.json({ success: true, user: req.user });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Server error'
-    });
+    res.status(400).json({ success: false, message: 'Invalid profile data' });
   }
 };

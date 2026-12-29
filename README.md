@@ -342,3 +342,9 @@ For support, email mtaha.student@example.com or create an issue in the GitHub re
 ---
 
 **Happy Coding!** 🚀
+
+## Backend verification
+
+The Express backend runs with MongoDB and a JWT secret of at least 32 characters. Install dependencies in backend and run npm start. Configure MONGODB_URI, JWT_SECRET and FRONTEND_URL in your local environment.
+
+npm test runs an HTTP smoke test with isolated mocked persistence. Registration role enforcement, profile protection and unauthorized course/admin access passed. npm run test:integration uses a temporary MongoDB instance to exercise real persisted enrollment and access control. The database binary download was interrupted due to extremely slow transfer, so the full integration test remains unverified. SMTP delivery requires your own configured provider.

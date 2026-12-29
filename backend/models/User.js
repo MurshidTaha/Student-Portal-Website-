@@ -45,7 +45,15 @@ const userSchema = new mongoose.Schema({
   resetPasswordToken: String,
   resetPasswordExpires: Date
 }, {
-  timestamps: true
+  timestamps: true,
+  toJSON: {
+    transform(_document, result) {
+      delete result.password;
+      delete result.resetPasswordToken;
+      delete result.resetPasswordExpires;
+      return result;
+    }
+  }
 });
 
 // Hash password before saving
