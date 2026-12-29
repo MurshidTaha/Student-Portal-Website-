@@ -2,14 +2,18 @@ const Contact = require('../models/Contact');
 const nodemailer = require('nodemailer');
 const { validationResult } = require('express-validator');
 
-// Configure nodemailer
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
-  }
-});
+// Defaults to Gmail; a configurable SMTP relay can be used for self-hosting.
+function mailTransport() {
+  const host = process.env.EMAIL_SMTP_HOST;
+  const port = Number(process.env.EMAIL_SMTP_PORT || 587);
+  return nodemailer.createTransport({
+    ...(host ? { host, port, secure: port === 465 } : { service: 'gmail' }),
+    auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000
+  });
+}
 
 exports.submitContact = async (req, res) => {
   try {
@@ -36,6 +40,7 @@ exports.submitContact = async (req, res) => {
     // The saved contact is authoritative. Email delivery is optional.
     if (process.env.EMAIL_USER && process.env.EMAIL_PASS && process.env.ADMIN_EMAIL) {
       try {
+        const transporter = mailTransport();
         await transporter.sendMail({
           from: process.env.EMAIL_USER,
           to: process.env.ADMIN_EMAIL,

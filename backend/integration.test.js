@@ -1,4 +1,5 @@
 const test = require('node:test');
+const net = require('node:net');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
@@ -10,8 +11,32 @@ test('registration, profile protection, course authorization and enrollment', as
   delete process.env.EMAIL_USER; delete process.env.EMAIL_PASS; delete process.env.ADMIN_EMAIL;
   const db = await MongoMemoryServer.create();
   let server;
+  const received = [];
+  const smtp = net.createServer(socket => {
+    socket.setEncoding('utf8');
+    socket.write('220 localhost test SMTP\r\n');
+    let buffer = '', body = '', data = false;
+    socket.on('data', chunk => {
+      buffer += chunk;
+      let end;
+      while ((end = buffer.indexOf('\r\n')) !== -1) {
+        const line = buffer.slice(0, end); buffer = buffer.slice(end + 2);
+        if (data) {
+          if (line === '.') { received.push(body); data = false; body = ''; socket.write('250 queued\r\n'); }
+          else body += line + '\n';
+        } else if (/^EHLO /i.test(line)) socket.write('250-localhost\r\n250 AUTH PLAIN\r\n');
+        else if (/^AUTH PLAIN /i.test(line)) socket.write('235 authenticated\r\n');
+        else if (line === 'DATA') { data = true; socket.write('354 enter data\r\n'); }
+        else if (line === 'QUIT') socket.end('221 goodbye\r\n');
+        else socket.write('250 OK\r\n');
+      }
+    });
+  });
   try {
     await mongoose.connect(db.getUri());
+    smtp.listen(0, '127.0.0.1');
+    await new Promise(resolve => smtp.once('listening', resolve));
+    Object.assign(process.env, { EMAIL_SMTP_HOST: '127.0.0.1', EMAIL_SMTP_PORT: String(smtp.address().port), EMAIL_USER: 'sender@example.invalid', EMAIL_PASS: 'synthetic', ADMIN_EMAIL: 'admin@example.invalid' });
     server = createApp().listen(0, '127.0.0.1');
     await new Promise(resolve => server.once('listening', resolve));
     const base = 'http://127.0.0.1:' + server.address().port + '/api';
@@ -22,6 +47,9 @@ test('registration, profile protection, course authorization and enrollment', as
     const contact = await call('/contact/submit','POST',{name:'Test Student',email:'contact@example.invalid',message:'Synthetic database contact message'});
     assert.equal(contact.status,201);
     assert.equal(await Contact.countDocuments({email:'contact@example.invalid'}),1);
+    assert.equal(received.length, 2);
+    assert.ok(received[0].includes('Synthetic database contact message'));
+    assert.ok(received[1].includes('Thank you for contacting Student Portal'));
     const student = await call('/auth/register','POST',{username:'studenttest',email:'student@example.invalid',password:'TestPassword123',role:'admin'});
     assert.equal(student.status,201);
     assert.equal(student.data.user.role,'student');
@@ -71,6 +99,7 @@ test('registration, profile protection, course authorization and enrollment', as
     assert.equal((await call('/messages/'+teacherId,'POST',{text:'Unauthorized'},outsider.data.token)).status,403);
   } finally {
     if (server) await new Promise(resolve => server.close(resolve));
+    if (smtp.listening) await new Promise(resolve => smtp.close(resolve));
     await mongoose.disconnect();
     await db.stop();
   }

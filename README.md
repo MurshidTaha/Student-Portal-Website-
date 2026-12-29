@@ -358,3 +358,6 @@ The Chrome browser test passed registration, enrollment, dashboard persistence, 
 The application frontend uses the existing local HTTP setup (frontend on port 3000, API on 5000). External SMTP and production hosting require further verification.
 
 Assignments, grading (including zero marks and regrading), course resources, calendar, profile editing and course-linked messages now use persisted records. Integration tests verify authorized teacher grading, duplicate submission prevention, student isolation and messaging authorization. Chrome verifies student submission, messaging, profile editing, calendar and empty grades/resources pages.
+
+### SMTP relay verification
+The integration test also starts an isolated SMTP receiver and confirms both the administrator notification and contact acknowledgement are delivered over SMTP using synthetic recipients. Set EMAIL_SMTP_HOST and EMAIL_SMTP_PORT to use a provider other than Gmail, together with EMAIL_USER, EMAIL_PASS and ADMIN_EMAIL. Real external inbox delivery requires a configured provider.
