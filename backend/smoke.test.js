@@ -2,11 +2,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
 const User = require('./models/User');
+const Contact = require('./models/Contact');
 const { createApp } = require('./server');
 
 test('HTTP validation, registration role and profile authorization', async () => {
   process.env.JWT_SECRET = 'synthetic-test-secret-at-least-32-characters';
   let saved;
+  let contact;
+  delete process.env.EMAIL_USER;
+  delete process.env.EMAIL_PASS;
+  delete process.env.ADMIN_EMAIL;
+  const originalContactSave = Contact.prototype.save;
+  Contact.prototype.save = async function () { contact = this; return this; };
   const originalFind = User.findOne;
   const originalSave = User.prototype.save;
   User.findOne = async query => query._id ? saved : null;
@@ -20,6 +27,8 @@ test('HTTP validation, registration role and profile authorization', async () =>
       return {status:response.status, data:await response.json()};
     };
     assert.equal((await call('/api/health')).status,200);
+    assert.equal((await call('/api/contact/submit','POST',{name:'Synthetic Student',email:'student@example.invalid',message:'Synthetic contact form message'})).status,201);
+    assert.equal(contact.message,'Synthetic contact form message');
     assert.equal((await call('/api/auth/profile')).status,401);
     assert.equal((await call('/api/auth/register','POST',{})).status,400);
     const registered = await call('/api/auth/register','POST',{username:'studenttest',email:'student@example.invalid',password:'TestPassword123',role:'admin'});
@@ -36,6 +45,7 @@ test('HTTP validation, registration role and profile authorization', async () =>
     assert.equal(updated.data.user.role,'student');
     assert.equal(updated.data.user.profile.fullName,'Test Student');
   } finally {
+    Contact.prototype.save=originalContactSave;
     User.findOne=originalFind;
     User.prototype.save=originalSave;
     await new Promise(resolve=>server.close(resolve));
