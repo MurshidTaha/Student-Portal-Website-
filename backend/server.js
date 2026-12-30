@@ -34,6 +34,7 @@ function createApp() {
   app.use(express.json({ limit: '100kb' }));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
   if (process.env.VERCEL) {
+    app.get('/', (req, res) => res.redirect('/index.html'));
     app.use(['/api', '/uploads/avatars'], async (req, res, next) => {
       try { await ensureHostedDatabase(); next(); }
       catch { res.status(503).json({ success: false, message: 'Database temporarily unavailable' }); }
