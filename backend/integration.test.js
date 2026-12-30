@@ -78,6 +78,14 @@ test('registration, profile protection, course authorization and enrollment', as
     const course = await call('/courses','POST',{code:'CS101',title:'Testing',description:'Synthetic course',department:'CS',semester:1,credits:3},teacher.data.token);
     assert.equal(course.status,201);
     const id = course.data.course._id;
+    await User.create({ username: 'admin', email: 'admin@example.invalid', password: 'TestPassword123', role: 'admin' });
+    const admin = await call('/auth/login', 'POST', { email: 'admin@example.invalid', password: 'TestPassword123' });
+    assert.equal((await call('/courses/admin', 'GET', null, token)).status, 403);
+    const adminCourses = await call('/courses/admin', 'GET', null, admin.data.token);
+    assert.equal(adminCourses.status, 200);
+    assert.equal(adminCourses.data.courses[0]._id, id);
+    assert.equal((await call('/courses/stats', 'GET', null, admin.data.token)).data.stats.totalCourses, 1);
+    assert.equal((await call('/courses/admin/' + id, 'GET', null, admin.data.token)).status, 200);
     assert.equal((await call('/courses/'+id+'/materials','GET',null,token)).status,403);
     assert.equal((await call('/courses/'+id+'/enroll','POST',{},token)).status,200);
     assert.equal((await call('/courses/'+id+'/enroll','POST',{},token)).status,400);

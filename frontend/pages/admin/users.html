@@ -6,7 +6,7 @@
     <link rel="stylesheet" href="../../css/style.css">
 </head>
 <body>
-    <nav>Admin Navigation</nav>
+    <nav><a href="dashboard.html">Admin dashboard</a> · <a href="courses.html">Courses</a> · <a href="../dashboard.html">Student Portal</a></nav>
     <div class="container">
         <h1>Manage Users</h1>
         <table id="users-table">
@@ -15,14 +15,18 @@
                     <th>Name</th>
                     <th>Email</th>
                     <th>Role</th>
-                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
                 <!-- Users will be loaded here -->
             </tbody>
         </table>
+        <p id="admin-status" role="status">Loading records…</p>
+        <button id="previous-users" type="button" disabled>Previous</button>
+        <button id="next-users" type="button" disabled>Next</button>
     </div>
     <script src="../../js/auth.js"></script>
+    <script src="../../js/api.js"></script>
+    <script src="../../js/admin-live.js"></script>
 </body>
 </html>

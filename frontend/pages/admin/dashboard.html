@@ -6,7 +6,7 @@
     <link rel="stylesheet" href="../../css/style.css">
 </head>
 <body>
-    <nav>Admin Navigation</nav>
+    <nav><a href="../dashboard.html">Student Portal</a> · <a href="users.html">Users</a> · <a href="courses.html">Courses</a></nav>
     <div class="container">
         <h1>Admin Dashboard</h1>
         <div class="admin-stats">
@@ -18,9 +18,12 @@
                 <h3>Total Courses</h3>
                 <div id="total-courses">0</div>
             </div>
-            <!-- Add more stats -->
+            <div class="stat-card"><h3>Active Courses</h3><div id="active-courses">0</div></div>
         </div>
+        <p id="admin-status" role="status">Loading records…</p>
     </div>
     <script src="../../js/auth.js"></script>
+    <script src="../../js/api.js"></script>
+    <script src="../../js/admin-live.js"></script>
 </body>
 </html>

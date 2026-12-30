@@ -145,7 +145,7 @@ function updateNavigation() {
                     <li><a class="dropdown-item" href="courses.html"><i class="fas fa-book me-2"></i>My Courses</a></li>
                     <li><hr class="dropdown-divider"></li>
                     ${authService.isAdmin() ? `
-                        <li><a class="dropdown-item" href="admin.html"><i class="fas fa-cog me-2"></i>Admin Panel</a></li>
+                        <li><a class="dropdown-item" href="/pages/admin/dashboard.html"><i class="fas fa-cog me-2"></i>Admin Panel</a></li>
                         <li><hr class="dropdown-divider"></li>
                     ` : ''}
                     <li><a class="dropdown-item" href="#" onclick="authService.logout()"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
@@ -224,7 +224,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (result.success) {
                 showAlert('Login successful! Redirecting...', 'success');
                 setTimeout(() => {
-                    window.location.href = 'dashboard.html';
+                    window.location.href = authService.isAdmin() ? 'admin/dashboard.html' : 'dashboard.html';
                 }, 1500);
             } else {
                 showAlert(result.message || 'Login failed. Please try again.', 'error');
