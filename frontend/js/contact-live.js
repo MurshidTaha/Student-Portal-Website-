@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const button = form.querySelector('button[type=submit]');
         button.disabled = true;
         try {
-            const response = await fetch('http://localhost:5000/api/contact/submit', {
+            const response = await fetch(`${API_BASE_URL}/contact/submit`, {
                 method: 'POST', headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({name: form.elements.namedItem('name').value, email: form.elements.namedItem('email').value, message: form.elements.namedItem('subject').value + '\n' + form.elements.namedItem('message').value})
             });

@@ -361,3 +361,7 @@ Assignments, grading (including zero marks and regrading), course resources, cal
 
 ### SMTP relay verification
 The integration test also starts an isolated SMTP receiver and confirms both the administrator notification and contact acknowledgement are delivered over SMTP using synthetic recipients. Set EMAIL_SMTP_HOST and EMAIL_SMTP_PORT to use a provider other than Gmail, together with EMAIL_USER, EMAIL_PASS and ADMIN_EMAIL. Real external inbox delivery requires a configured provider.
+
+## Hosting on Vercel
+
+Use the `backend` directory as the Vercel project root with the Express framework, including source files outside the root. The install command is `npm ci` and build command is `npm run build`; the build copies the static frontend into `public`. The server exports an Express application and opens a cached MongoDB connection on demand. Configure `MONGODB_URI`, a random `JWT_SECRET` of at least 32 characters, and `FRONTEND_URL` as the live HTTPS origin through hosting environment settings. Store secrets outside the repository. The frontend uses the same-origin API when hosted, and new avatar images are stored in MongoDB so they survive function restarts. Existing local avatar files remain readable in local installs. Use synthetic accounts and data for the portfolio demo.

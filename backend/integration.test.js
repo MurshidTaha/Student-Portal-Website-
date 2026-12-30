@@ -53,6 +53,18 @@ test('registration, profile protection, course authorization and enrollment', as
     const student = await call('/auth/register','POST',{username:'studenttest',email:'student@example.invalid',password:'TestPassword123',role:'admin'});
     assert.equal(student.status,201);
     assert.equal(student.data.user.role,'student');
+    const avatarBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=', 'base64');
+    const avatarForm = new FormData();
+    avatarForm.append('avatar', new Blob([avatarBytes], { type: 'image/png' }), 'avatar.png');
+    const avatarUpload = await fetch(base + '/users/upload-avatar', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + student.data.token }, body: avatarForm,
+    });
+    assert.equal(avatarUpload.status, 200);
+    const { fileUrl } = await avatarUpload.json();
+    const avatarDownload = await fetch(new URL(fileUrl, base));
+    assert.equal(avatarDownload.status, 200);
+    assert.equal(avatarDownload.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await avatarDownload.arrayBuffer()), avatarBytes);
     const token = student.data.token;
     const profile = await call('/auth/profile','GET',null,token);
     assert.equal(profile.status,200);

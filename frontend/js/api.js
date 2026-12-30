@@ -1,7 +1,7 @@
 // API Service Module
 class ApiService {
     constructor() {
-        this.baseUrl = 'http://localhost:5000/api';
+        this.baseUrl = API_BASE_URL;
         this.authService = authService;
     }
 

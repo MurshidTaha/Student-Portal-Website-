@@ -4,7 +4,9 @@ function escapeHtml(value) {
     element.textContent = String(value ?? '');
     return element.innerHTML;
 }
-const API_BASE_URL = 'http://localhost:5000/api';
+const API_BASE_URL = window.location.protocol === 'file:' ||
+    (['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.port === '3000')
+    ? 'http://localhost:5000/api' : '/api';
 
 class AuthService {
     constructor() {
